@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/bruno00o/random-gif/compare/v1.5.0...v1.5.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* patch security vulnerabilities in dependencies ([beeb21b](https://github.com/bruno00o/random-gif/commit/beeb21bf04aaeb2a9f0e06aa57e4735825d21134))
+
 ## [1.5.0](https://github.com/bruno00o/random-gif/compare/v1.4.0...v1.5.0) (2026-10-30)
 
 
