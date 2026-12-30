@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/bruno00o/random-gif/compare/v1.5.2...v1.6.0) (2026-12-30)
+
+
+### Features
+
+* turn the home page into a playable guess game and credit klipy ([#20](https://github.com/bruno00o/random-gif/issues/20)) ([b0e2c23](https://github.com/bruno00o/random-gif/commit/b0e2c232ce3a4175e0cc8029ac0c30265a85479d))
+
 ## [1.5.2](https://github.com/bruno00o/random-gif/compare/v1.5.1...v1.5.2) (2026-12-30)
 
 
