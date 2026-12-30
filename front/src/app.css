@@ -1,1 +1,39 @@
 @import "tailwindcss";
+@import "@fontsource-variable/anybody/wdth.css";
+@import "@fontsource-variable/hanken-grotesk/wght.css";
+
+@theme {
+  --font-display: "Anybody Variable", "Arial Black", sans-serif;
+  --font-sans: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --color-blaze: #ffc62b;
+  --color-flame: #f2701d;
+  --color-crimson: #a01c30;
+  --color-coal: #3a0915;
+}
+
+@layer base {
+  html {
+    background: var(--color-coal);
+    color-scheme: light;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
