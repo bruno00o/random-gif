@@ -1,10 +1,15 @@
-<script>
+<script lang="ts">
   import "./app.css";
-  import Main from "./components/Main.svelte";
-  import Links from "./components/Links.svelte";
+  import Commands from "./components/Commands.svelte";
+  import Footer from "./components/Footer.svelte";
+  import Hero from "./components/Hero.svelte";
+  import { locale } from "./lib/i18n.svelte";
+
+  $effect(() => {
+    document.documentElement.lang = locale.lang;
+  });
 </script>
 
-<main class="w-full min-h-screen bg-gray-500 grid place-items-center">
-  <Main />
-  <Links />
-</main>
+<Hero />
+<Commands />
+<Footer />
