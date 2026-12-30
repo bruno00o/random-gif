@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.2](https://github.com/bruno00o/random-gif/compare/v1.5.1...v1.5.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* limit public api calls and tell outages from missing gifs ([#18](https://github.com/bruno00o/random-gif/issues/18)) ([b3a9005](https://github.com/bruno00o/random-gif/commit/b3a90050bdf8b2be32e67b9b06acb458d075bb02))
+
 ## [1.5.1](https://github.com/bruno00o/random-gif/compare/v1.5.0...v1.5.1) (2026-12-29)
 
 
