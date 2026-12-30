@@ -104,6 +104,47 @@ describe('GET /random-gif', () => {
         expect(body.error).toBe('No GIF found');
     });
 
+    it.each(['100%', '50% off', '%41', 'a+b', 'é&è'])('searches for %j exactly as typed', async (word) => {
+        const mockFetch = vi.mocked(fetch);
+        mockFetch.mockResolvedValueOnce(makeKlipyResponse('https://klipy/x.gif'));
+
+        const res = await app.request(`/?request=${encodeURIComponent(word)}`);
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).word).toBe(word);
+        expect(new URL(mockFetch.mock.calls[0][0] as string).searchParams.get('q')).toBe(word);
+    });
+
+    it.each([
+        ['an error status', () => Promise.resolve(new Response('{"result":false}', { status: 429 }))],
+        ['a page that is not JSON', () => Promise.resolve(new Response('<html></html>'))],
+        ['no result list', () => Promise.resolve(new Response('{"result":false}'))],
+        ['a network failure', () => Promise.reject(new Error('connection refused'))],
+    ])('returns 502 and logs the failure when Klipy answers with %s', async (_, answer) => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(fetch).mockImplementationOnce(answer);
+
+        const res = await app.request('/?request=secretword');
+
+        expect(res.status).toBe(502);
+        expect((await res.json()).error).toBe('GIF provider unavailable');
+        expect(log).toHaveBeenCalledOnce();
+        const logged = log.mock.calls[0].map(String).join(' ');
+        expect(logged).not.toContain('test-key');
+        expect(logged).not.toContain('secretword');
+    });
+
+    it('gives up on Klipy after a timeout', async () => {
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+        const mockFetch = vi.mocked(fetch);
+        mockFetch.mockResolvedValueOnce(makeKlipyResponse('https://klipy/x.gif'));
+
+        await app.request('/?request=cat');
+
+        expect(timeout).toHaveBeenCalledWith(5000);
+        expect(mockFetch.mock.calls[0][1]?.signal).toBe(timeout.mock.results[0].value);
+    });
+
     it('skips ad items and returns an actual gif', async () => {
         const mockFetch = vi.mocked(fetch);
         mockFetch.mockResolvedValueOnce(
