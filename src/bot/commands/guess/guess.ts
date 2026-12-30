@@ -97,11 +97,12 @@ const closedEmbed = (t: Messages['guess'], gifUrl: string, description: string) 
 const play = async (interaction: ChatInputCommandInteraction, t: Messages['guess']) => {
     await interaction.deferReply();
 
-    const gif = await fetchGif(null, null, null);
-    if (!gif) {
+    const result = await fetchGif(null, null, null);
+    if (result.status !== 'found') {
         await interaction.deleteReply();
         return interaction.followUp({ content: t.noGif, flags: MessageFlags.Ephemeral });
     }
+    const { gif } = result;
 
     const message = await interaction.editReply({
         embeds: [openEmbed(t, gif.word, gif.gif, 0)],

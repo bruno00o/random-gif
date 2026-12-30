@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ButtonInteraction, MessageFlags } from 'discord.js';
+import { ButtonInteraction, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 import { execute, handleButton } from './randomGif.js';
 import { openDatabase, type DB } from '../../../db/db.js';
 import { getByMessageId, getUserHistory, recordGif } from '../../../db/history.js';
@@ -144,6 +144,30 @@ describe('random-gif slash command', () => {
         expect(failure.followUp.mock.calls[0][0].content).toContain('Aucun GIF');
     });
 
+    it('sends the search word to the API without encoding it twice', async () => {
+        const mockFetch = vi.mocked(fetch);
+        mockFetch.mockResolvedValueOnce(new Response('{}', { status: 404 }));
+
+        const interaction = makeInteraction({ search: '100%', locale: null, limit: null }, db);
+        await execute(interaction as unknown as ChatInputCommandInteraction);
+
+        const requested = new URL(mockFetch.mock.calls[0][0] as string);
+        expect(requested.searchParams.get('request')).toBe('100%');
+    });
+
+    it.each([
+        [404, 'Could not find a GIF'],
+        [429, 'not responding'],
+        [502, 'not responding'],
+    ])('explains a %i from the API with the right message', async (status, text) => {
+        vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status }));
+
+        const interaction = makeInteraction({ search: 'cat', locale: null, limit: null }, db);
+        await execute(interaction as unknown as ChatInputCommandInteraction);
+
+        expect(interaction.followUp.mock.calls[0][0].content).toContain(text);
+    });
+
     it('records random word_source when no search option is given', async () => {
         const mockFetch = vi.mocked(fetch);
         mockFetch.mockResolvedValueOnce(
@@ -249,7 +273,7 @@ describe('random-gif reroll button', () => {
         await press();
 
         const requested = new URL(mockFetch.mock.calls[0][0] as string);
-        expect(decodeURIComponent(requested.searchParams.get('request') ?? '')).toBe('space cat');
+        expect(requested.searchParams.get('request')).toBe('space cat');
         expect(requested.searchParams.get('locale')).toBe('FR');
         expect(requested.searchParams.get('numberOfResults')).toBe('50');
 

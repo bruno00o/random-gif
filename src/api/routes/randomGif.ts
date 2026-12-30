@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { generate } from 'random-words';
 
 const KLIPY_URL = 'https://api.klipy.com/api/v1';
+const KLIPY_TIMEOUT_MS = 5000;
 
 type KlipyVariant = { gif?: { url: string } };
 type KlipyItem = {
@@ -19,10 +20,12 @@ export const getGif = async (word: string, locale: string, limit: number): Promi
     // Klipy requires per_page in [8, 50]; we still only pick from the first `limit` results.
     const perPage = Math.min(50, Math.max(8, limit));
     const url = `${KLIPY_URL}/${key}/gifs/search?q=${encodeURIComponent(word)}&per_page=${perPage}&page=1&locale=${locale}`;
-    const response = await fetch(url);
-    const data = (await response.json()) as KlipyResult;
+    const response = await fetch(url, { signal: AbortSignal.timeout(KLIPY_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`Klipy answered with status ${response.status}`);
+    const results = ((await response.json()) as KlipyResult).data?.data;
+    if (!Array.isArray(results)) throw new Error('Klipy answered without results');
     // Klipy may inject ads between results — keep only actual GIFs.
-    const items = (data.data?.data ?? []).filter((item) => item.type === 'gif');
+    const items = results.filter((item) => item.type === 'gif');
     if (items.length === 0) return null;
     const pool = items.slice(0, limit);
     const index = Math.floor(Math.random() * pool.length);
@@ -49,11 +52,17 @@ randomGif.get('/', async (c) => {
     const rawLocale = c.req.query('locale');
     const rawLimit = c.req.query('numberOfResults');
 
-    const word = rawRequest ? decodeURIComponent(rawRequest) : getRandomWord();
+    const word = rawRequest || getRandomWord();
     const locale = rawLocale && /^[a-zA-Z]+$/.test(rawLocale) ? rawLocale : 'US';
     const limit = parseLimit(rawLimit);
 
-    const gif = await getGif(word, toKlipyLocale(locale), limit);
+    let gif: string | null;
+    try {
+        gif = await getGif(word, toKlipyLocale(locale), limit);
+    } catch (err) {
+        console.error('Klipy request failed:', err);
+        return c.json({ error: 'GIF provider unavailable' }, 502);
+    }
 
     if (gif === null) {
         return c.json({ error: 'No GIF found', word, locale }, 404);

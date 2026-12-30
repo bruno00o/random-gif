@@ -11,7 +11,7 @@ import {
 } from 'discord.js';
 import type { BotClient } from '../../bot.js';
 import { getByMessageId, recordGif, updateGifUrl } from '../../../db/history.js';
-import { fetchGif } from '../../fetchGif.js';
+import { fetchGif, type GifResult } from '../../fetchGif.js';
 import { en, fr, messagesFor, type Messages } from '../../i18n.js';
 
 export const data = new SlashCommandBuilder()
@@ -61,6 +61,9 @@ const rerollRow = (t: Messages['randomGif']) =>
             .setStyle(ButtonStyle.Secondary),
     );
 
+const failureText = (t: Messages['randomGif'], status: Exclude<GifResult['status'], 'found'>) =>
+    status === 'notFound' ? t.noGif : t.unavailable;
+
 export const execute = async (interaction: ChatInputCommandInteraction) => {
     const search = interaction.options.getString('search');
     const localeOpt = interaction.options.getString('locale');
@@ -79,17 +82,19 @@ export const execute = async (interaction: ChatInputCommandInteraction) => {
 
     await interaction.deferReply();
 
-    const data = await fetchGif(search, localeOpt, limit);
-    if (!data) {
+    const result = await fetchGif(search, localeOpt, limit);
+    if (result.status !== 'found') {
         await interaction.deleteReply();
         return interaction.followUp({
-            content: t.noGif,
+            content: failureText(t, result.status),
             flags: MessageFlags.Ephemeral,
         });
     }
 
+    const { word, gif, locale } = result.gif;
+
     const message = await interaction.editReply({
-        content: data.gif,
+        content: gif,
         components: [rerollRow(t)],
     });
 
@@ -98,10 +103,10 @@ export const execute = async (interaction: ChatInputCommandInteraction) => {
         recordGif(db, {
             user_id: interaction.user.id,
             guild_id: interaction.guildId,
-            word: data.word,
+            word,
             word_source: search ? 'user' : 'random',
-            gif_url: data.gif,
-            locale: data.locale,
+            gif_url: gif,
+            locale,
             message_id: message.id,
         });
     } catch (err) {
@@ -130,14 +135,15 @@ export const handleButton = async (interaction: ButtonInteraction) => {
 
     await interaction.deferUpdate();
 
-    const gif = await fetchGif(entry.word, entry.locale, REROLL_POOL_SIZE);
-    if (!gif) {
+    const result = await fetchGif(entry.word, entry.locale, REROLL_POOL_SIZE);
+    if (result.status !== 'found') {
         return interaction.followUp({
-            content: t.noGif,
+            content: failureText(t, result.status),
             flags: MessageFlags.Ephemeral,
         });
     }
 
-    await interaction.editReply({ content: gif.gif, components: [rerollRow(t)] });
-    updateGifUrl(db, interaction.message.id, gif.gif);
+    const { gif } = result.gif;
+    await interaction.editReply({ content: gif, components: [rerollRow(t)] });
+    updateGifUrl(db, interaction.message.id, gif);
 };
