@@ -17,4 +17,12 @@
     >
         Add to Discord
     </a>
+    <a
+        href="https://klipy.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="self-center text-sm text-gray-300 hover:text-white"
+    >
+        Powered by KLIPY
+    </a>
 </div>

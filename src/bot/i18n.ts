@@ -6,7 +6,7 @@ const frenchPlural = (count: number, one: string, other: string) => (count <= 1 
 export const en = {
     randomGif: {
         description: 'Replies with a random GIF',
-        searchOption: 'What kind of GIF are you looking for?',
+        searchOption: 'Search KLIPY',
         localeOption: 'Set the region for GIF search (e.g., US, FR, JP)',
         limitOption: 'How many GIFs to pick from (1-50)',
         limitRange: 'The limit must be a number between 1 and 50.',
@@ -101,7 +101,7 @@ export type Messages = typeof en;
 export const fr: Messages = {
     randomGif: {
         description: 'Répond avec un GIF au hasard',
-        searchOption: `Quel genre de GIF cherches-tu${NBSP}?`,
+        searchOption: 'Rechercher sur KLIPY',
         localeOption: 'Région de la recherche (par exemple US, FR, JP)',
         limitOption: 'Nombre de GIF parmi lesquels choisir (1 à 50)',
         limitRange: 'La limite doit être un nombre entre 1 et 50.',
